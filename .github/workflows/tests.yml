@@ -1,16 +1,5 @@
 name: tests
-on:
-  push:
-    branches:
-      - main
-    paths:
-      - notebooks/**
-  pull_request:
-    branches:
-      - main
-    paths:
-      - notebooks/**
-      - .github/workflows/tests.yml
+on: push
 jobs:
   notebook-tests:
     strategy:
@@ -22,10 +11,11 @@ jobs:
           - 8.19.0-SNAPSHOT
           - 9.0.0
           - 9.1.0-SNAPSHOT
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
     services:
       elasticsearch:
-        image: docker.elastic.co/elasticsearch/elasticsearch:${{ matrix.es_stack }}
+        image: docker.elastic.co/elasticsearch/elasticsearch:${{ matrix.es_stack
+          }}
         env:
           discovery.type: single-node
           xpack.security.enabled: false
@@ -52,9 +42,12 @@ jobs:
         run: make install-nbtest
       - name: Warm up
         continue-on-error: true
-        run: sleep 30 && PATCH_ES=1 ELASTIC_CLOUD_ID=foo ELASTIC_API_KEY=bar ES_STACK=${{ matrix.es_stack }} bin/nbtest notebooks/search/00-quick-start.ipynb
+        run: sleep 30 && PATCH_ES=1 ELASTIC_CLOUD_ID=foo ELASTIC_API_KEY=bar 
+          ES_STACK=${{ matrix.es_stack }} bin/nbtest 
+          notebooks/search/00-quick-start.ipynb
       - name: Run tests
-        run: PATCH_ES=1 FORCE_COLOR=1 ES_STACK=${{ matrix.es_stack }} make -s test
+        run: PATCH_ES=1 FORCE_COLOR=1 ES_STACK=${{ matrix.es_stack }} make -s 
+          test
       - name: Show installed Python dependencies
         if: always()
         run: .venv/bin/pip freeze

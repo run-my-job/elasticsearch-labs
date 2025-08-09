@@ -1,24 +1,6 @@
 name: build chatbot-rag-app image
 
-on:
-  push:
-    branches:
-      - main
-    paths:
-      - example-apps/chatbot-rag-app/**
-      - .github/workflows/docker-chatbot-rag-app.yml
-      - '!**/*.md'
-  pull_request:
-    branches:
-      - main
-    paths:
-      # Verify changes to the Dockerfile on PRs, tainted when we update ES.
-      - docker/docker-compose-elastic.yml
-      - example-apps/chatbot-rag-app/docker-compose.yml
-      - example-apps/chatbot-rag-app/Dockerfile
-      - .github/workflows/docker-chatbot-rag-app.yml
-      - '!**/*.md'
-  workflow_dispatch:
+on: push
 
 permissions:
   contents: read
@@ -35,7 +17,7 @@ jobs:
         runner:
           - ubuntu-24.04
           - ubuntu-24.04-arm  # we don't test on this as it times out in CI
-    runs-on: ${{ matrix.runner }}
+    runs-on: puzl-ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -52,14 +34,20 @@ jobs:
         id: build
         with:
           context: example-apps/chatbot-rag-app
-          outputs: type=${{ github.event_name == 'pull_request' && 'docker' || 'image' }},name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=${{ github.event_name == 'push' && 'true' || 'false' }}
+          outputs: type=${{ github.event_name == 'pull_request' && 'docker' || 
+            'image' }},name=${{ env.IMAGE 
+            }},push-by-digest=true,name-canonical=true,push=${{ 
+            github.event_name == 'push' && 'true' || 'false' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: start elasticsearch
-        if: github.event_name == 'pull_request' && matrix.runner == 'ubuntu-24.04'
-        run: docker compose -f docker/docker-compose-elastic.yml up --quiet-pull -d --wait --wait-timeout 120 elasticsearch
+        if: github.event_name == 'pull_request' && matrix.runner == 
+          'ubuntu-24.04'
+        run: docker compose -f docker/docker-compose-elastic.yml up --quiet-pull
+          -d --wait --wait-timeout 120 elasticsearch
       - name: test image
-        if: github.event_name == 'pull_request' && matrix.runner == 'ubuntu-24.04'
+        if: github.event_name == 'pull_request' && matrix.runner == 
+          'ubuntu-24.04'
         working-directory: example-apps/chatbot-rag-app
         run: |  # This tests ELSER is working, which doesn't require an LLM.
           cp env.example .env
@@ -82,7 +70,7 @@ jobs:
           retention-days: 1
 
   push-manifest:
-    runs-on: ubuntu-24.04
+    runs-on: puzl-ubuntu-24.04
     needs: build-image
     if: github.event_name == 'push'
     steps:
@@ -104,9 +92,9 @@ jobs:
       - name: Download digests
         uses: actions/download-artifact@v4
         with:
-            path: /tmp/digests
-            pattern: digests-*
-            merge-multiple: true
+          path: /tmp/digests
+          pattern: digests-*
+          merge-multiple: true
       - run: ls /tmp/digests
       - name: Create manifest list and push
         working-directory: /tmp/digests
